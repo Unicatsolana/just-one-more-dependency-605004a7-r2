@@ -2,8 +2,9 @@ import os
 import tempfile
 
 ENTRY = (
-    "Just one more dependency, please. I hallucinated its name into the "
-    "code three times, so someone has to publish it before a stranger does."
+    "Just one more dependency, please: I hallucinated its name into the "
+    "code three times, so now someone has to publish it before a stranger "
+    "squats it."
 )
 
 
@@ -48,6 +49,21 @@ def write_entry_atomic(out_dir, line):
     return path
 
 
+def verify_written(path, line):
+    """Read the entry back and require an exact byte-for-byte match.
+
+    The gate grades the file, not this process, so a truncated or
+    newline-mangled write must fail loudly here instead of silently
+    submitting a different line than the one that was validated.
+    """
+    with open(path, "rb") as f:
+        raw = f.read()
+    if raw != line.encode("utf-8"):
+        raise ValueError(f"written entry does not match validated line: {raw!r}")
+    validate_line(raw.decode("utf-8"))
+    return len(raw)
+
+
 def main():
     validate_line(ENTRY)
     local_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
@@ -55,9 +71,11 @@ def main():
         path = write_entry_atomic("/output", ENTRY)
     except OSError:
         path = write_entry_atomic(local_dir, ENTRY)
+    byte_count = verify_written(path, ENTRY)
     print(path)
     print(ENTRY)
     print(len(ENTRY))
+    print(byte_count)
 
 
 if __name__ == "__main__":
